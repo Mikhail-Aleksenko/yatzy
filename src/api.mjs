@@ -1,4 +1,4 @@
-import {validScore,complete,winners} from './rules.mjs';
+import {validScore,complete,winners,scoredValue} from './rules.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -31,9 +31,10 @@ export async function api(request,env){try{
   }else if(action==='score'){
    const p=room.players.find(p=>p.id===b.player);if(!p||!keyHash||p.keyHash!==keyHash)fail('Можно заполнять только свою колонку',403);
    if(room.status!=='playing')fail('Партия завершена. Ведущий может открыть её для исправлений',409);
-   if(!validScore(b.category,b.value))fail('Недопустимые очки для этой категории');
+   if((b.doubled!==undefined&&typeof b.doubled!=='boolean')||!validScore(b.category,b.value))fail('Недопустимые очки для этой категории');
    if((p.scores[b.category]??null)!==b.expected)fail('Эта ячейка уже изменилась. Откройте её ещё раз',409);
-   if(b.value===null)delete p.scores[b.category];else p.scores[b.category]=b.value;
+   p.doubles??={};
+   if(b.value===null){delete p.scores[b.category];delete p.doubles[b.category];}else{p.scores[b.category]=scoredValue(b.value,b.doubled);if(b.doubled&&b.value>0)p.doubles[b.category]=true;else delete p.doubles[b.category];}
    if(complete(room.players)){room.status='finished';room.finished=Date.now();}
   }else if(action==='reopen'){
    if(keyHash!==room.hostHash)fail('Только ведущий может открыть партию',403);
