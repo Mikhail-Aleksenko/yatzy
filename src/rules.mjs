@@ -14,3 +14,5 @@ export function totals(scores={}) {const upper=CATEGORIES.slice(0,6).reduce((s,c
 export function winners(players){const max=Math.max(...players.map(p=>totals(p.scores).total));return players.filter(p=>totals(p.scores).total===max).map(p=>p.id);}
 export function complete(players){return players.every(p=>totals(p.scores).filled===CATEGORIES.length);}
 export function validScore(id,value){const c=CATEGORIES.find(c=>c.id===id);return !!c&&(value===null||Number.isInteger(value)&&c.values.includes(value));}
+
+export function scoredValue(value,doubled=false){return value===null?null:value*(doubled?2:1);}
